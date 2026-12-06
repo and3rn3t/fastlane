@@ -13,4 +13,4 @@ permissions:
 
 jobs:
   actionlint:
-    uses: and3rn3t/.github/.github/workflows/reusable-actionlint.yml@13232230b1775e8b4091824311b4384351c8a82d # main
+    uses: and3rn3t/.github/.github/workflows/reusable-actionlint.yml@8a80886dd713ea6e0677829ab44c04ce6674f7f3 # main
