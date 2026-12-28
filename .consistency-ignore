@@ -1,0 +1,4 @@
+# Baseline files this repo keeps different on purpose (read by the workspace tooling and the Consistency guard).
+# Release Drafter's current `when` syntax, matched on conventional-commit titles. The template still uses the
+# deprecated `labels` fields, which log a warning on every run and will stop working in a later release.
+.github/release-drafter.yml
