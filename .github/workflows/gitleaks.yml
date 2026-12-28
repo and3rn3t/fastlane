@@ -1,0 +1,16 @@
+# Secret scan — runs Gitleaks against pushes and PRs to catch committed
+# credentials before they land. See reusable-gitleaks.yml for the shared job.
+name: Gitleaks
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  scan:
+    uses: and3rn3t/.github/.github/workflows/reusable-gitleaks.yml@8a80886dd713ea6e0677829ab44c04ce6674f7f3 # v1
