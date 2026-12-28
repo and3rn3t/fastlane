@@ -1,16 +1,15 @@
 name-template: 'v$RESOLVED_VERSION'
 tag-template: 'v$RESOLVED_VERSION'
 
-# Matches on conventional-commit PR titles (this repo's actual convention —
-# feat:, fix:, chore(deps):, ci:, etc.) as the primary signal, with labels
-# as a secondary/manual-override path. The old label-only version of this
-# config silently relied on labels ('chore', 'fix', 'bugfix', 'breaking')
-# that nothing in .github/labeler.yml or .github/labels.yml ever actually
-# applies to a PR — so most changes fell through uncategorized. Conventional
-# matching doesn't depend on label automation working.
+# A PR lands in a category by its conventional-commit title or by a label.
+# The title alone is enough, so this works in repos without the autolabel job.
+# A category without `semver-increment` counts as a patch, and so does a PR that
+# matches nothing.
 categories:
+  # `exclusive` keeps `feat!:` from being listed under Features as well.
   - title: '💥 Breaking Changes'
     semver-increment: 'major'
+    exclusive: true
     when:
       - conventional:
           breaking: true
@@ -21,52 +20,62 @@ categories:
     when:
       - conventional:
           type: 'feat'
-      - labels:
-          - 'feature'
-          - 'enhancement'
+      - labels: ['feature', 'enhancement']
 
   - title: '🐛 Bug Fixes'
     when:
       - conventional:
           type: 'fix'
-      - labels:
-          - 'fix'
-          - 'bugfix'
-          - 'bug'
+      - labels: ['fix', 'bugfix', 'bug']
 
   - title: '🔒 Security'
     when:
       - label: 'security'
 
+  # By scope, not by the `dependencies` label: the path-based labeler puts that
+  # label on every PR that touches package.json. `exclusive` keeps `chore(deps):`
+  # from being listed under Maintenance as well.
   - title: '⬆️ Dependencies'
     collapse-after: 5
+    exclusive: true
     when:
-      - label: 'dependencies'
+      - conventional:
+          scopes: ['deps', 'deps-dev']
 
   - title: '🧰 Maintenance'
     when:
       - conventional:
-          types: ['chore', 'ci', 'build', 'refactor', 'style', 'test']
-      - labels:
-          - 'chore'
-          - 'ci'
+          types: ['chore', 'ci', 'build', 'refactor', 'style', 'test', 'perf']
+      - labels: ['chore', 'dependencies', 'ci']
 
   - title: '📝 Documentation'
     when:
       - conventional:
           type: 'docs'
-      - labels:
-          - 'documentation'
-          - 'docs'
+      - labels: ['documentation', 'docs']
 
+  # Opt-out: add this label by hand to leave a PR out of the notes and the version.
   - type: 'pre-exclude'
     when:
       label: 'skip-changelog'
 
-  # Fallback so every PR still resolves to at least a patch bump even when
-  # it matches no category above (an unconventional title, no label).
-  - type: 'version-resolver'
-    semver-increment: 'patch'
+# Label PRs from their conventional-commit title. Read by the autolabel job, not
+# by the drafter. `documentation` is left to the path-based labeler
+# (.github/labeler.yml), whose sync-labels would strip a title-based one.
+autolabeler:
+  - label: 'breaking'
+    title:
+      - '/^\w+(\(.+\))?!:/'
+      - '/^BREAKING CHANGE:/'
+  - label: 'feature'
+    title:
+      - '/^feat(\(.+\))?:/'
+  - label: 'bug'
+    title:
+      - '/^fix(\(.+\))?:/'
+  - label: 'chore'
+    title:
+      - '/^(chore|ci|build|refactor|style|test|perf)(\(.+\))?:/'
 
 template: |
   ## What's Changed
