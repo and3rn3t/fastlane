@@ -59,6 +59,9 @@
     "onlyBuiltDependencies": [
       "esbuild",
       "workerd"
-    ]
+    ],
+    "overrides": {
+      "workbox-build>glob": "^14.0.6"
+    }
   }
 }
