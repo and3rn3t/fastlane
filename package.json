@@ -11,7 +11,9 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "cf:dev": "wrangler pages dev ./dist",
+    "cf": "pnpm --dir worker exec cf",
+    "cf:dev": "pnpm build && pnpm cf dev",
+    "cf:deploy": "pnpm build && pnpm cf deploy",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:coverage": "vitest run --coverage",
@@ -19,7 +21,7 @@
     "sim": "tsx scripts/sim.ts",
     "sim:report": "tsx scripts/sim-report.ts",
     "lint": "eslint .",
-    "type-check": "tsc --noEmit && tsc --noEmit -p functions/tsconfig.json",
+    "type-check": "tsc --noEmit && tsc --noEmit -p worker/tsconfig.json",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -52,8 +54,7 @@
     "typescript-eslint": "^8.35.0",
     "vite": "^7.0.0",
     "vite-plugin-pwa": "^1.3.0",
-    "vitest": "^4.0.0",
-    "wrangler": "^4.127.1"
+    "vitest": "^4.0.0"
   },
   "pnpm": {
     "onlyBuiltDependencies": [

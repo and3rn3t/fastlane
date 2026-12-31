@@ -1,5 +1,5 @@
 // Minimal client-error visibility sink. Not a triage dashboard — just
-// console.error, which wrangler.toml's [observability] already makes
+// console.error, which `observability` in cloudflare.config.ts makes
 // visible in the Cloudflare dashboard's Workers Logs with zero extra
 // account/service signup. See src/telemetry.ts for the client side.
 interface ErrorReport {
@@ -37,7 +37,7 @@ function truncate(value: unknown): string | undefined {
   return value.slice(0, MAX_FIELD_CHARS)
 }
 
-export const onRequestPost: PagesFunction = async ({ request }) => {
+export async function onRequestPost({ request }: { request: Request }): Promise<Response> {
   if (isRateLimited()) {
     return new Response(null, { status: 429 })
   }

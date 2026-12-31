@@ -1,9 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { onRequestPost } from '../log-error'
 
-// Build a minimal Pages Function context with just the request field.
 function makeCtx(request: Request) {
-  return { request } as Parameters<typeof onRequestPost>[0]
+  return { request }
 }
 
 function makeRequest(body: string, headers: Record<string, string> = {}) {

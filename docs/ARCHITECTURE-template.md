@@ -39,4 +39,4 @@ flowchart LR
 
 ## Deployment
 
-<!-- Environments, wrangler configs, migration story, rollback. -->
+<!-- Environments, cloudflare.config.ts, migration story, rollback. -->
