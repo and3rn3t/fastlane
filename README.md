@@ -41,7 +41,7 @@ pnpm test         # engine + UI tests (Vitest)
 pnpm lint         # eslint
 pnpm type-check   # tsc --noEmit
 pnpm build        # production build to ./dist
-pnpm cf:dev       # serve the built app on the Workers runtime
+pnpm cf:dev       # build, then serve the app on the Workers runtime
 ```
 
 The game engine (`src/engine/`) is pure TypeScript with a seeded RNG — no

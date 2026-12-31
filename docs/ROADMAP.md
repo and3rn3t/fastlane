@@ -93,11 +93,11 @@ Engine + UI pairs. Keep each mechanic in its own module in `src/engine/` with te
 
 Each depends on the previous. Uses the existing Pages project; Functions live in `functions/`. Async multiplayer (Durable Objects + invite links) is cut per the same no-multiplayer direction as Wave 3's Hot-seat item — Leaderboard and Cloud saves stay in scope since they're solo play against your own/others' scores, not interactive multiplayer.
 
-| Status            | Item              | Size | Notes                                                                                                                                                      |
-| ----------------- | ----------------- | ---- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| ⬜                | Leaderboard       | M    | Pages Function + KV: submit daily-challenge score (seed replay-validated server-side — engine runs in the Worker too), top-100 board. Turnstile on submit. |
-| ⬜                | Cloud saves       | M    | D1 table keyed by anonymous device ID; sync/restore saves across devices. Needs a wrangler.toml D1 binding + migration.                                    |
-| ❌ cut 2026-09-03 | Async multiplayer | L    | Cut per explicit user direction — no multiplayer gameplay wanted. [details](ROADMAP-ARCHIVE.md#wave-4-cloudflare-native-online-async-multiplayer)          |
+| Status            | Item              | Size | Notes                                                                                                                                                    |
+| ----------------- | ----------------- | ---- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| ⬜                | Leaderboard       | M    | Worker route + KV: submit daily-challenge score (seed replay-validated server-side — engine runs in the Worker too), top-100 board. Turnstile on submit. |
+| ⬜                | Cloud saves       | M    | D1 table keyed by anonymous device ID; sync/restore saves across devices. Needs a D1 binding in worker/cloudflare.config.ts + a migration.               |
+| ❌ cut 2026-09-03 | Async multiplayer | L    | Cut per explicit user direction — no multiplayer gameplay wanted. [details](ROADMAP-ARCHIVE.md#wave-4-cloudflare-native-online-async-multiplayer)        |
 
 ### Wave 5 — Platform & quality ✅ complete (2026-08-29)
 

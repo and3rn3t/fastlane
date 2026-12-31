@@ -19,13 +19,13 @@
 
 ## Tech Stack
 
-| Layer     | Technology                            |
-| --------- | ------------------------------------- |
-| Framework | React 19 + TypeScript                 |
-| Build     | Vite                                  |
-| Styling   | Tailwind CSS v4                       |
-| Testing   | Vitest (+ Playwright e2e)             |
-| Deploy    | Cloudflare Workers/Pages via wrangler |
+| Layer     | Technology                |
+| --------- | ------------------------- |
+| Framework | React 19 + TypeScript     |
+| Build     | Vite                      |
+| Styling   | Tailwind CSS v4           |
+| Testing   | Vitest (+ Playwright e2e) |
+| Deploy    | Cloudflare Workers via cf |
 
 <!-- Python variant:
 | Layer | Technology |
@@ -42,7 +42,7 @@
 ```bash
 pnpm install
 pnpm dev          # local dev server
-pnpm cf:dev       # full stack under wrangler (if applicable)
+pnpm cf:dev       # the app on the Workers runtime (if applicable)
 ```
 
 <!-- Python variant:
@@ -72,7 +72,7 @@ pnpm test:e2e          # Playwright (if configured)
 
 ## Deployment
 
-Cloudflare via `wrangler deploy` / `wrangler pages deploy` — see `wrangler.toml`. Secrets via `wrangler secret put`; never committed.
+Cloudflare via `cf deploy` — see `cloudflare.config.ts`. Secrets via `cf workers secrets update`; never committed.
 
 ## Documentation
 

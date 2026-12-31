@@ -8,8 +8,8 @@ let inMemoryCount = 0
 
 /**
  * Best-effort crash visibility, not a full triage dashboard: posts to a
- * Cloudflare Pages Function that just logs (visible in Workers Logs, see
- * wrangler.toml's [observability]). Must never itself throw — a broken
+ * Cloudflare Worker that just logs (visible in Workers Logs, see
+ * `observability` in worker/cloudflare.config.ts). Must never itself throw — a broken
  * telemetry call is not allowed to break the app it's reporting on.
  */
 export function reportError(error: unknown, context: string): void {

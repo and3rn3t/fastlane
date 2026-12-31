@@ -35,7 +35,7 @@ ever act through the same action functions as the player.
 
 ## Stack (web profile)
 
-- React + TypeScript + Vite; deployed to Cloudflare Pages/Workers via wrangler
+- React + TypeScript + Vite; deployed to a Cloudflare Worker with `cf`, Cloudflare's command line tool
 - Package manager: **pnpm** (declare `packageManager` in package.json; do not mix with npm)
 - Node: `>=24` (pinned in `.nvmrc`)
 - Tests: **Vitest** (+ Testing Library for components); coverage via `vitest run --coverage`
@@ -46,7 +46,7 @@ ever act through the same action functions as the player.
 ```bash
 pnpm install
 pnpm dev          # local dev server
-pnpm cf:dev       # wrangler dev (Workers runtime)
+pnpm cf:dev       # the built game and its Worker, on the Workers runtime
 pnpm test         # vitest
 pnpm lint         # eslint
 pnpm type-check   # tsc --noEmit
@@ -56,9 +56,11 @@ pnpm build        # production build
 
 ## Deployment
 
-- Cloudflare Workers via `wrangler deploy`; config lives in `wrangler.toml`/`wrangler.jsonc`
+- A push to main deploys the `fastlane-site` Worker; a pull request gets a test copy (`.github/workflows/deploy.yml`)
+- The Worker's code and settings are in `worker/`, its own package so `cf` leaves the game's Vite set-up alone
+- `pnpm cf <command>` runs `cf`; `pnpm cf deploy --dry-run` checks everything and sends nothing
 - Never deploy or commit unless explicitly asked
-- Secrets via `wrangler secret` / environment variables — never hardcoded, never logged
+- Secrets via `pnpm cf workers secrets update` / environment variables — never hardcoded, never logged
 
 ## Code Style
 

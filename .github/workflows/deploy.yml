@@ -1,15 +1,8 @@
-# Build + deploy to Cloudflare Pages via the shared reusable workflow
-# (and3rn3t/.github) — production deploy on push to main, preview deploy on
-# PRs (skipped for Dependabot/Renovate PRs, which don't get repo secrets).
-# `deploy` needs: quality, so a build that fails lint/type-check/tests never
-# ships — the reusable deploy workflow's own build step only fails on things
-# that break Vite's bundler (esbuild doesn't type-check), so without this
-# gate a red CI run would not have blocked production.
-#
-# See reusable-cloudflare-pages-deploy.yml and reusable-node-verify.yml for
-# what each does; repo-specific extras (a PR comment, a one-time `pages
-# project create` step) belong in a follow-up job here that `needs: deploy`,
-# not in either reusable workflow.
+# Build the game and deploy it with `cf`, Cloudflare's command line tool. A push to main goes live,
+# and a pull request gets a test copy on its own address (skipped for Dependabot/Renovate PRs, which
+# don't get repo secrets).
+# `deploy` needs: quality, so a build that fails lint/type-check/tests never ships. Vite's build
+# doesn't type-check, so without this gate a red CI run would not have blocked production.
 name: Deploy
 
 on:
@@ -17,26 +10,19 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+    types: [opened, synchronize, reopened, closed]
   workflow_dispatch:
 
-# No concurrency block here on purpose: both reusable workflows below already
-# declare their own concurrency group (reusable-node-verify.yml's includes
-# `inputs.command` specifically so multiple calls from one caller don't
-# collide; reusable-cloudflare-pages-deploy.yml's is
-# `${{ github.workflow }}-${{ github.ref }}`, which for a reusable-workflow
-# call resolves to THIS caller's own name+ref). Adding an identical block at
-# this level makes the run wait on a concurrency slot it already holds — a
-# real deadlock GitHub detects and cancels the run for. Neither huggingface
-# nor telescope (the only other repos running these reusable workflows)
-# declare one here either.
+# No concurrency block at this level on purpose: the reusable quality workflow declares its own, and
+# an identical one here makes the run wait on a slot it already holds. `deploy` has its own below.
 
 permissions:
   contents: read
-  deployments: write
 
 jobs:
   quality:
     name: Quality gate
+    if: github.event.action != 'closed'
     uses: and3rn3t/.github/.github/workflows/reusable-node-verify.yml@2448362987b3a76627d41de98a3408c56199b6e4 # v1
     with:
       package-manager: pnpm
@@ -45,20 +31,53 @@ jobs:
   deploy:
     name: Deploy
     needs: quality
-    uses: and3rn3t/.github/.github/workflows/reusable-cloudflare-pages-deploy.yml@2448362987b3a76627d41de98a3408c56199b6e4 # v1
-    with:
-      project-name: fastlane
-      package-manager: pnpm
-    secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    concurrency:
+      group: deploy-${{ github.ref }}
+      cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+    env:
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+        env:
+          HUSKY: 0
+      - name: Build the game
+        run: pnpm build
+      - name: Check the deploy (sends nothing)
+        run: pnpm cf deploy --dry-run
+      - name: Deploy (production)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: pnpm cf deploy
+      - name: Deploy a test copy
+        if: |
+          github.event_name == 'pull_request' &&
+          github.actor != 'dependabot[bot]' &&
+          github.actor != 'renovate[bot]'
+        env:
+          PREVIEW: pr-${{ github.event.pull_request.number }}
+        run: |
+          set -o pipefail
+          pnpm --silent --dir worker exec cf previews deploy --preview-name "$PREVIEW" | tee preview.json
+          url=$(jq -r '.preview_urls[0]' preview.json)
+          echo "Test copy: $url" >> "$GITHUB_STEP_SUMMARY"
+          # The home page, a page only the game knows, and the crash report address
+          test "$(curl -s --retry 5 --retry-delay 5 --retry-all-errors --fail -o /dev/null -w '%{http_code}' "$url/")" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' "$url/no-such-page")" = 200
+          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"message":"deploy check"}' "$url/api/log-error")" = 204
 
   smoke-test:
     name: Post-deploy smoke test
     needs: deploy
-    # Only the production deploy path (push to main) serves this URL — a PR
-    # preview deploy goes to a per-branch preview URL the reusable workflow
-    # doesn't expose as an output, so there's nothing fixed to curl there.
+    # Only a push to main serves this URL. A pull request's test copy is checked in `deploy`.
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -67,3 +86,27 @@ jobs:
     steps:
       - name: Curl production URL
         run: curl --fail --silent --show-error --retry 5 --retry-delay 5 https://fastlane.andernet.dev/ > /dev/null
+
+  remove-test-copy:
+    name: Remove the test copy
+    if: |
+      github.event.action == 'closed' &&
+      github.actor != 'dependabot[bot]' &&
+      github.actor != 'renovate[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+        env:
+          HUSKY: 0
+      - run: pnpm cf previews delete "pr-$PR" --worker fastlane-site --force
+        env:
+          PR: ${{ github.event.pull_request.number }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
