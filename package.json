@@ -62,7 +62,8 @@
       "workerd"
     ],
     "overrides": {
-      "workbox-build>glob": "^15.0.0"
+      "workbox-build>glob": "^15.0.0",
+      "ws": "^8.23.4"
     }
   }
 }
