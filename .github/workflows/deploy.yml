@@ -69,10 +69,21 @@ jobs:
           pnpm --silent --dir worker exec cf previews deploy --preview-name "$PREVIEW" | tee preview.json
           url=$(jq -r '.preview_urls[0]' preview.json)
           echo "Test copy: $url" >> "$GITHUB_STEP_SUMMARY"
+          # A new copy takes a few seconds to answer everywhere, so each check tries for up to a minute.
+          check() {
+            want=$1; shift
+            for _ in $(seq 1 12); do
+              got=$(curl -s -o /dev/null -w '%{http_code}' "$@" || true)
+              if [ "$got" = "$want" ]; then return 0; fi
+              sleep 5
+            done
+            echo "::error::Expected $want but got $got for ${*: -1}"
+            return 1
+          }
           # The home page, a page only the game knows, and the crash report address
-          test "$(curl -s --retry 5 --retry-delay 5 --retry-all-errors --fail -o /dev/null -w '%{http_code}' "$url/")" = 200
-          test "$(curl -s -o /dev/null -w '%{http_code}' "$url/no-such-page")" = 200
-          test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -d '{"message":"deploy check"}' "$url/api/log-error")" = 204
+          check 200 "$url/"
+          check 200 "$url/no-such-page"
+          check 204 -X POST -d '{"message":"deploy check"}' "$url/api/log-error"
 
   smoke-test:
     name: Post-deploy smoke test

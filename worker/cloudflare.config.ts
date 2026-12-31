@@ -6,7 +6,7 @@ export default defineConfig({
     name: 'fastlane-site',
     compatibilityDate: '2026-07-01',
     entrypoint: './index.ts',
-    // Every deploy points this address at the Worker, taking it over from whatever held it before.
+    // Every deploy points this address at the Worker.
     domains: ['fastlane.andernet.dev'],
     // A pull request's test copy gets an address of its own.
     previewUrls: true,
