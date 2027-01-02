@@ -14,6 +14,6 @@ permissions:
 jobs:
   lighthouse:
     name: Lighthouse audit
-    uses: and3rn3t/.github/.github/workflows/reusable-lighthouse.yml@2448362987b3a76627d41de98a3408c56199b6e4 # v1
+    uses: and3rn3t/.github/.github/workflows/reusable-lighthouse.yml@2ed9a717cdedfdd09cbe1320c0deee33916d1998 # v1
     with:
       url: https://fastlane.andernet.dev
